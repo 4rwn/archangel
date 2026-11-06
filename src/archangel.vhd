@@ -6,9 +6,12 @@ entity archangel is
     port (
         clk100M_i : in std_logic;
 
+        enet_resetn_1v8_o : out std_logic;
         enet_mdc_o : out std_logic;
         enet_mdio_io : inout std_logic;
-        enet_resetn_1v8_o : out std_logic
+        enet_rx_clk_i : in std_logic;
+        enet_rx_ctrl_i : in std_logic;
+        enet_rx_d_i : in std_logic_vector(3 downto 0)
     );
 end entity;
 
@@ -25,7 +28,40 @@ architecture rtl of archangel is
     signal mdio_reg_addr : unsigned(4 downto 0) := (others => '0');
 
     signal cnt : unsigned(19 downto 0) := (0 => '1', others => '0');
+
+    signal rgmii_data : std_logic_vector(7 downto 0) := (others => '0');
+    signal rgmii_vld : std_logic := '0';
+    signal rgmii_err : std_logic := '0';
 begin
+
+rgmii : entity work.rgmii
+port map (
+    enet_rx_clk_i => enet_rx_clk_i,
+    enet_rx_ctrl_i => enet_rx_ctrl_i,
+    enet_rx_d_i => enet_rx_d_i,
+
+    data_o => rgmii_data,
+    vld_o => rgmii_vld,
+    err_o => rgmii_err
+);
+
+mac : entity work.mac
+port map (
+    enet_rx_clk_i => enet_rx_clk_i,
+
+    data_i => rgmii_data,
+    vld_i => rgmii_vld,
+    err_i => rgmii_err,
+
+    dst_mac_o => open,
+    src_mac_o => open,
+    tag_o => open,
+    tag_vld_o => open,
+    ethertype_o => open,
+    data_o => open,
+    err_o => open,
+    vld_o => open
+);
 
 process (clk100M_i)
     constant CLK2M5_DIVIDER : integer := 40;
