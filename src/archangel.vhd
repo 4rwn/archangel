@@ -1,5 +1,6 @@
 library ieee;
-library pll;
+library pll_125M;
+library pll_250M;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
@@ -15,7 +16,9 @@ entity archangel is
         enet_rx_ctrl_i : in std_logic;
         enet_rx_d_i : in std_logic_vector(3 downto 0);
 
-        
+        enet_tx_clk_o : out std_logic;
+        enet_tx_ctrl_o : out std_logic;
+        enet_tx_d_o : out std_logic_vector(3 downto 0)
     );
 end entity;
 
@@ -38,9 +41,11 @@ architecture rtl of archangel is
     signal cnt : unsigned(19 downto 0) := (0 => '1', others => '0');
 
     -- RGMII
-    signal rgmii_data : std_logic_vector(7 downto 0) := (others => '0');
-    signal rgmii_vld : std_logic := '0';
-    signal rgmii_err : std_logic := '0';
+    signal rx_rgmii_data : std_logic_vector(7 downto 0) := (others => '0');
+    signal rx_rgmii_vld : std_logic := '0';
+    signal rx_rgmii_err : std_logic := '0';
+
+    signal tx_rgmii_clk : std_logic := '0';
 begin
 
 
@@ -53,9 +58,9 @@ mac : entity work.mac
 port map (
     enet_rx_clk_i => enet_rx_clk_i,
 
-    data_i => rgmii_data,
-    vld_i => rgmii_vld,
-    err_i => rgmii_err,
+    data_i => rx_rgmii_data,
+    vld_i => rx_rgmii_vld,
+    err_i => rx_rgmii_err,
 
     dst_mac_o => open,
     src_mac_o => open,
@@ -77,10 +82,12 @@ port map (
     enet_rx_ctrl_i => enet_rx_ctrl_i,
     enet_rx_d_i => enet_rx_d_i,
 
-    data_o => rgmii_data,
-    vld_o => rgmii_vld,
-    err_o => rgmii_err
+    data_o => rx_rgmii_data,
+    vld_o => rx_rgmii_vld,
+    err_o => rx_rgmii_err
 );
+
+enet_tx_clk_o <= tx_rgmii_clk;
 
 -------------------------------------------------
 -- MDIO access, reads all registers repeatedly --
@@ -153,11 +160,11 @@ enet_resetn_1v8_o <= '0';
 -- RGMII TX clock (125 MHz) --
 ---------------------------------
 
-sys_pll : entity pll_125M.pll_125M
+rgmii_tx_pll : entity pll_125M.pll_125M
 port map (
     refclk => clk100M_i,
     rst => '0',
-    outclk_0 => clk250M
+    outclk_0 => tx_rgmii_clk
 );
 
 ----------------------------
