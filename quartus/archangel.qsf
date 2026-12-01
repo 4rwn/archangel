@@ -80,7 +80,7 @@ set_location_assignment PIN_AB8 -to enet_rx_d_i[2]
 set_location_assignment PIN_W8 -to enet_rx_d_i[1]
 set_location_assignment PIN_AB7 -to enet_rx_d_i[0]
 set_global_assignment -name VHDL_FILE ../src/mac.vhd
-set_global_assignment -name VHDL_FILE ../src/rgmii.vhd
+set_global_assignment -name VHDL_FILE ../src/rx_rgmii.vhd
 set_global_assignment -name VHDL_FILE ../src/timer.vhd
 set_global_assignment -name SDC_FILE constraints.sdc
 set_global_assignment -name VHDL_FILE ../src/archangel.vhd

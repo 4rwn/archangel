@@ -1,7 +1,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 
-entity rgmii is
+entity rx_rgmii is
     port (
         enet_rx_clk_i : in std_logic;
         enet_rx_ctrl_i : in std_logic;
@@ -13,7 +13,7 @@ entity rgmii is
     );
 end entity;
 
-architecture rtl of rgmii is
+architecture rtl of rx_rgmii is
     signal data_h : std_logic_vector(4 downto 0) := (others => '0');
     signal data_h_d : std_logic_vector(4 downto 0) := (others => '0');
     signal data_l : std_logic_vector(4 downto 0) := (others => '0');

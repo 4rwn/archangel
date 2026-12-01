@@ -76,7 +76,7 @@ port map (
 -- RGMII --
 -----------
 
-rgmii : entity work.rgmii
+rx_rgmii : entity work.rx_rgmii
 port map (
     enet_rx_clk_i => enet_rx_clk_i,
     enet_rx_ctrl_i => enet_rx_ctrl_i,
