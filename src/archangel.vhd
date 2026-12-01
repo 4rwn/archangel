@@ -1,4 +1,5 @@
 library ieee;
+library pll;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
@@ -9,41 +10,44 @@ entity archangel is
         enet_resetn_1v8_o : out std_logic;
         enet_mdc_o : out std_logic;
         enet_mdio_io : inout std_logic;
+
         enet_rx_clk_i : in std_logic;
         enet_rx_ctrl_i : in std_logic;
-        enet_rx_d_i : in std_logic_vector(3 downto 0)
+        enet_rx_d_i : in std_logic_vector(3 downto 0);
+
+        
     );
 end entity;
 
 architecture rtl of archangel is
+    -- System
+    signal clk250M : std_logic := '0';
+    signal clk250M_lck : std_logic := '0';
+
+    -- PHY MDIO
+    signal clk2M5_rise_en : std_logic := '0';
+    signal clk2M5_fall_en : std_logic := '0';
+
     signal mdc : std_logic := '0';
     signal mdio_tx_en : std_logic := '0';
     signal mdio_tx : std_logic := '0';
     signal mdio_rx : std_logic := '0';
 
-    signal clk2M5_rise_en : std_logic := '0';
-    signal clk2M5_fall_en : std_logic := '0';
-
     signal mdio_start : std_logic := '0';
     signal mdio_reg_addr : unsigned(4 downto 0) := (others => '0');
-
     signal cnt : unsigned(19 downto 0) := (0 => '1', others => '0');
 
+    -- RGMII
     signal rgmii_data : std_logic_vector(7 downto 0) := (others => '0');
     signal rgmii_vld : std_logic := '0';
     signal rgmii_err : std_logic := '0';
 begin
 
-rgmii : entity work.rgmii
-port map (
-    enet_rx_clk_i => enet_rx_clk_i,
-    enet_rx_ctrl_i => enet_rx_ctrl_i,
-    enet_rx_d_i => enet_rx_d_i,
 
-    data_o => rgmii_data,
-    vld_o => rgmii_vld,
-    err_o => rgmii_err
-);
+
+---------
+-- MAC --
+---------
 
 mac : entity work.mac
 port map (
@@ -62,6 +66,25 @@ port map (
     err_o => open,
     vld_o => open
 );
+
+-----------
+-- RGMII --
+-----------
+
+rgmii : entity work.rgmii
+port map (
+    enet_rx_clk_i => enet_rx_clk_i,
+    enet_rx_ctrl_i => enet_rx_ctrl_i,
+    enet_rx_d_i => enet_rx_d_i,
+
+    data_o => rgmii_data,
+    vld_o => rgmii_vld,
+    err_o => rgmii_err
+);
+
+-------------------------------------------------
+-- MDIO access, reads all registers repeatedly --
+-------------------------------------------------
 
 process (clk100M_i)
     constant CLK2M5_DIVIDER : integer := 40;
@@ -125,5 +148,27 @@ enet_mdc_o <= mdc;
 enet_mdio_io <= '0' when mdio_tx_en = '1' and mdio_tx = '0' else 'Z';
 mdio_rx <= enet_mdio_io;
 enet_resetn_1v8_o <= '0';
+
+---------------------------------
+-- RGMII TX clock (125 MHz) --
+---------------------------------
+
+sys_pll : entity pll_125M.pll_125M
+port map (
+    refclk => clk100M_i,
+    rst => '0',
+    outclk_0 => clk250M
+);
+
+----------------------------
+-- System clock (250 MHz) --
+----------------------------
+
+sys_pll : entity pll_250M.pll_250M
+port map (
+    refclk => clk100M_i,
+    rst => '0',
+    outclk_0 => clk250M
+);
 
 end architecture;
